@@ -84,43 +84,41 @@ def isqrt(n):
         x = y
 
 
-def odd_primes_generator():
-    base_primes = []
-    low = 3
-    segment_size = 1024
+def generate_primes(limit):
+    if limit < 2:
+        return []
 
-    while True:
-        high = low + segment_size
-        size = (high - low) // 2
-        sieve = bytearray([1]) * size
+    is_prime = [True] * (limit + 1)
+    is_prime[0] = False
+    is_prime[1] = False
 
-        for p in base_primes:
-            if p * p >= high:
+    for p in range(2, isqrt(limit) + 1):
+        if is_prime[p]:
+            for multiple in range(p * p, limit + 1, p):
+                is_prime[multiple] = False
+
+    return [num for num in range(2, limit + 1) if is_prime[num]]
+
+
+def _factor_with_prime_triples(n, primes, factors):
+    for i in range(0, len(primes), 3):
+        if primes[i] > isqrt(n):
+            break
+
+        triple = primes[i:i + 3]
+        product = 1
+        for p in triple:
+            product *= p
+
+        if gcd(n, product) > 1:
+            for p in triple:
+                while n % p == 0:
+                    factors.append(p)
+                    n //= p
+            if n == 1:
                 break
-            start = p * p
-            if start < low:
-                rem = low % p
-                start = low if rem == 0 else low + (p - rem)
-            if start % 2 == 0:
-                start += p
-            if start < high:
-                idx = (start - low) // 2
-                count = (size - 1 - idx) // p + 1
-                sieve[idx::p] = bytearray(count)
 
-        for i in range(size):
-            if sieve[i]:
-                p = low + 2 * i
-                if p * p < high:
-                    idx = (p * p - low) // 2
-                    count = (size - 1 - idx) // p + 1
-                    sieve[idx::p] = bytearray(count)
-                base_primes.append(p)
-                yield p
-
-        low = high
-        if segment_size < 131072:
-            segment_size *= 2
+    return n
 
 
 def trial_division_factor(n):
@@ -128,48 +126,43 @@ def trial_division_factor(n):
         return None
 
     factors = []
-
-    while n % 2 == 0:
-        factors.append(2)
-        n //= 2
-
-    if n == 1:
-        return factors
-
     limit = isqrt(n)
-    primes = odd_primes_generator()
+    chunk_size = 1_000_000
 
+    first_limit = min(limit, chunk_size)
+    base_primes = generate_primes(first_limit)
+    n = _factor_with_prime_triples(n, base_primes, factors)
+
+    low = first_limit + 1
     while n > 1:
-        p1 = next(primes)
-        if p1 > limit:
+        limit = isqrt(n)
+        if low > limit:
             break
 
-        triple = [p1]
-        p2 = next(primes)
-        if p2 <= limit:
-            triple.append(p2)
-            p3 = next(primes)
-            if p3 <= limit:
-                triple.append(p3)
+        high = min(limit, low + chunk_size - 1)
+        is_prime_chunk = [True] * (high - low + 1)
 
-        s = 1
-        for p in triple:
-            s *= p
+        needed_base = isqrt(high)
+        if base_primes and base_primes[-1] < needed_base:
+            base_primes = generate_primes(needed_base)
 
-        while True:
-            d = gcd(n, s)
-            if d == 1:
+        for p in base_primes:
+            if p * p > high:
                 break
-            n //= d
-            for p in triple:
-                if d % p == 0:
-                    factors.append(p)
-            limit = isqrt(n)
+            remainder = low % p
+            start = low if remainder == 0 else low + (p - remainder)
+            if start < p * p:
+                start = p * p
+            for multiple in range(start, high + 1, p):
+                is_prime_chunk[multiple - low] = False
+
+        chunk_primes = [low + offset for offset, flag in enumerate(is_prime_chunk) if flag]
+        n = _factor_with_prime_triples(n, chunk_primes, factors)
+        low = high + 1
 
     if n > 1:
         factors.append(n)
 
-    factors.sort()
     return factors
 
 
