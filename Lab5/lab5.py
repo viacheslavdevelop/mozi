@@ -73,7 +73,10 @@ def isqrt(n):
         return None
     if n < 2:
         return n
-    x = 1 << ((n.bit_length() + 1) // 2)
+
+    bits = n.bit_length()
+    x = 2 ** ((bits + 1) // 2)
+
     while True:
         y = (x + n // x) // 2
         if y >= x:
@@ -365,6 +368,18 @@ def ui_math_pow():
         print(f"{a}^{n} (mod {m}) = {res}")
 
 
+def ui_math_isqrt():
+    n = read_ints("Введите число n", 1)
+    root = isqrt(n)
+
+    if root is None:
+        print("Невозможно извлечь квадратный корень из отрицательного числа.")
+    elif root * root == n:
+        print(f"isqrt({n}) = {root} (точный квадрат: {root}^2 = {n})")
+    else:
+        print(f"isqrt({n}) = {root} ({root}^2 = {root * root}, остаток {n - root * root})")
+
+
 def ui_math_factor():
     n = read_ints("Введите число n для факторизации", 1)
     factors = trial_division_factor(n)
@@ -409,9 +424,10 @@ def math_menu():
         print("1) Расширенный алгоритм Евклида")
         print("2) Нахождение обратного элемента a^-1 (mod m)")
         print("3) Быстрое возведение в степень a^n (mod m)")
-        print("4) Факторизация числа n методом пробного деления")
-        print("5) Восстановление закрытого ключа RSA")
-        print("6) Назад")
+        print("4) Извлечение полного квадратного корня")
+        print("5) Факторизация числа n методом пробного деления")
+        print("6) Восстановление закрытого ключа RSA")
+        print("7) Назад")
 
         choice = input("Выберите пункт: ").strip()
 
@@ -422,10 +438,12 @@ def math_menu():
         elif choice == "3":
             ui_math_pow()
         elif choice == "4":
-            ui_math_factor()
+            ui_math_isqrt()
         elif choice == "5":
-            ui_math_recover()
+            ui_math_factor()
         elif choice == "6":
+            ui_math_recover()
+        elif choice == "7":
             break
         else:
             print("Некорректный ввод.")
